@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Snyk Issue Otomasyon</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <!-- Giriş / ilk kurulum -->
+  <div id="auth-overlay" class="auth-overlay">
+    <div class="auth-card">
+      <div id="auth-panel-login">
+        <h2>Giriş</h2>
+        <p class="auth-sub">Devam etmek için oturum açın.</p>
+        <div class="field-group">
+          <label class="field-label" for="login-username">Kullanıcı adı</label>
+          <input type="text" id="login-username" class="field-input" autocomplete="username"/>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="login-password">Şifre</label>
+          <input type="password" id="login-password" class="field-input" autocomplete="current-password"/>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-lg" onclick="submitLogin()">Giriş Yap</button>
+        </div>
+      </div>
+      <div id="auth-panel-bootstrap" class="auth-panel hidden">
+        <h2>İlk yönetici</h2>
+        <p class="auth-sub">Veritabanında henüz kullanıcı yok. İlk yönetici hesabını oluşturun.</p>
+        <div class="field-group">
+          <label class="field-label" for="boot-username">Kullanıcı adı</label>
+          <input type="text" id="boot-username" class="field-input" autocomplete="username"/>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="boot-password">Şifre (en az 8 karakter)</label>
+          <input type="password" id="boot-password" class="field-input" autocomplete="new-password"/>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-lg" onclick="submitBootstrap()">Yönetici Oluştur</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+
+    <!-- Arka plan dekorasyonu -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+              <path d="M8 16L14 22L24 10" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span>Snyk Otomasyon</span>
+        </div>
+
+        <nav class="header-nav" aria-label="Ana menü">
+          <div class="nav-scroll">
+            <div class="nav-group nav-group-settings admin-only">
+              <button type="button" class="tab admin-only" data-tab="settings" onclick="switchTab('settings')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+                <span>Ayarlar</span>
+              </button>
+            </div>
+            <div class="nav-sep admin-only" aria-hidden="true"></div>
+            <div class="nav-group nav-group-main">
+              <button type="button" class="tab active" data-tab="scan" onclick="switchTab('scan')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <span>Tarama</span>
+              </button>
+              <button type="button" class="tab" data-tab="stats" onclick="switchTab('stats')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>İstatistik</span>
+              </button>
+            </div>
+            <div class="nav-sep admin-only" aria-hidden="true"></div>
+            <div class="nav-group nav-group-admin admin-only">
+              <button type="button" class="tab admin-only" data-tab="history" onclick="switchTab('history')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>Geçmiş</span>
+                <span class="tab-badge hidden" id="history-badge">0</span>
+              </button>
+              <button type="button" class="tab admin-only hidden" id="tab-btn-users" data-tab="users" onclick="switchTab('users')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Kullanıcılar</span>
+              </button>
+              <button type="button" class="tab admin-only hidden" id="tab-btn-team" data-tab="team" onclick="switchTab('team')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Ekip</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+
+        <div class="header-right">
+          <div class="user-bar" id="user-bar">
+            <span id="user-name"></span>
+            <span class="role-pill user" id="user-role-pill">—</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="logout()">Çıkış</button>
+          </div>
+          <div class="header-status" id="connection-status"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+
+      <!-- ══════════════════════════════════════════════════════ TAB: AYARLAR -->
+      <div class="tab-content" id="tab-settings">
+        <div class="page-header">
+          <h1 class="page-title">API Bağlantıları</h1>
+          <p class="page-subtitle">Snyk, GitHub ve Claude anahtarları sunucu <code>.env</code> dosyasında tutulur. İsteğe bağlı olarak buradan üstüne yazabilirsiniz. Issue hedefi için repo bilgisini girin.</p>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Sol: Form -->
+          <div class="settings-main">
+            <div class="glass-card">
+              <div class="glass-card-body">
+
+                <div class="field-group">
+                  <label class="field-label" for="snyk-token">
+                    <span class="field-icon snyk-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </span>
+                    Snyk API Token
+                  </label>
+                  <div class="field-input-wrap">
+                    <input type="password" id="snyk-token" class="field-input" placeholder="snyk-api-token-..." autocomplete="off"/>
+                    <button class="field-eye" onclick="togglePassword('snyk-token')">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                  <p class="field-hint">app.snyk.io → Account Settings → API Token</p>
+                </div>
+
+                <div class="field-divider"></div>
+
+                <div class="field-group">
+                  <label class="field-label" for="github-token">
+                    <span class="field-icon github-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.17 6.839 9.49.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.741 0 .267.18.578.688.48C19.138 20.167 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+                    </span>
+                    GitHub Personal Access Token
+                  </label>
+                  <div class="field-input-wrap">
+                    <input type="password" id="github-token" class="field-input" placeholder="ghp_..." autocomplete="off"/>
+                    <button class="field-eye" onclick="togglePassword('github-token')">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                  <p class="field-hint">Settings → Developer settings → Personal access tokens → <code>repo</code> yetkisi</p>
+                </div>
+
+                <div class="field-divider"></div>
+
+                <div class="field-group">
+                  <label class="field-label" for="anthropic-key">
+                    <span class="field-icon ai-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </span>
+                    Anthropic (Claude) API Key
+                  </label>
+                  <div class="field-input-wrap">
+                    <input type="password" id="anthropic-key" class="field-input" placeholder="sk-ant-api03-..." autocomplete="off"/>
+                    <button class="field-eye" onclick="togglePassword('anthropic-key')">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                  <p class="field-hint">console.anthropic.com → API Keys</p>
+                </div>
+
+                <div class="field-divider"></div>
+
+                <div class="field-group">
+                  <label class="field-label" for="github-repo">
+                    <span class="field-icon repo-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                    </span>
+                    GitHub Repository
+                  </label>
+                  <input type="text" id="github-repo" class="field-input" placeholder="kullanici/repo-adi"/>
+                  <p class="field-hint">Issue'ların açılacağı repository — örnek: <code>octocat/Hello-World</code></p>
+                </div>
+
+              </div>
+              <div class="glass-card-footer">
+                <button class="btn btn-primary btn-lg" onclick="saveAndTest()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                  Kaydet &amp; Bağlan
+                </button>
+                <button class="btn btn-ghost" onclick="saveConfig()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Sadece Kaydet
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sağ: Bilgi kartları -->
+          <div class="settings-aside">
+            <div class="info-card">
+              <div class="info-card-icon">🔒</div>
+              <div class="info-card-text">
+                <strong>Sunucu &amp; önbellek</strong>
+                <p>API anahtarları sunucuda <code>.env</code> dosyasında tutulur. Snyk tarama sonuçları PostgreSQL ile önbelleğe alınır; tekrar istekler azaltılır.</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-icon">⚡</div>
+              <div class="info-card-text">
+                <strong>Hızlı Başlangıç</strong>
+                <p>"Kaydet &amp; Bağlan" butonuna bastığınızda bağlantılar test edilir ve otomatik olarak Tarama sekmesine geçilir.</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-icon">🏷️</div>
+              <div class="info-card-text">
+                <strong>GitHub Token Yetkileri</strong>
+                <p>Sadece <code>repo</code> scope'u yeterlidir. Issue açma ve label yönetimi bu kapsam ile çalışır.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════ TAB: TARAMA -->
+      <div class="tab-content active" id="tab-scan">
+
+        <!-- Bağlantı uyarısı -->
+        <div class="alert alert-warning hidden" id="no-connection-banner">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="no-connection-text">Yapılandırma eksik.</span>
+          <button type="button" class="btn btn-sm btn-ghost admin-only hidden" onclick="switchTab('settings')">Ayarlara Git →</button>
+        </div>
+
+        <!-- Proje seçimi -->
+        <div class="glass-card" id="scan-selectors">
+          <div class="glass-card-header">
+            <div class="card-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            <h2>Proje Seçimi</h2>
+          </div>
+          <div class="glass-card-body">
+            <div class="scan-selectors-row">
+              <div class="field-group flex-1">
+                <label class="field-label" for="org-select">Organizasyon</label>
+                <select id="org-select" class="field-input field-select" onchange="loadProjects()">
+                  <option value="">Organizasyon seçin...</option>
+                </select>
+              </div>
+              <div class="field-group flex-1">
+                <label class="field-label" for="project-select">
+                  Proje
+                  <button class="refresh-btn" onclick="loadProjects()" title="Yenile">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  </button>
+                </label>
+                <select id="project-select" class="field-input field-select">
+                  <option value="">Önce organizasyon seçin...</option>
+                </select>
+                <p class="field-hint" id="project-status"></p>
+              </div>
+            </div>
+
+            <!-- Filtreler -->
+            <div class="filter-row">
+              <span class="filter-label">Önem Derecesi:</span>
+              <label class="chip chip-critical"><input type="checkbox" name="severity" value="critical" checked/> Kritik</label>
+              <label class="chip chip-high"><input type="checkbox" name="severity" value="high" checked/> Yüksek</label>
+              <label class="chip chip-medium"><input type="checkbox" name="severity" value="medium" checked/> Orta</label>
+              <label class="chip chip-low"><input type="checkbox" name="severity" value="low" checked/> Düşük</label>
+              <label class="chip chip-info"><input type="checkbox" name="severity" value="info" checked/> Bilgi</label>
+            </div>
+
+            <div class="admin-sync-row admin-only hidden" id="admin-sync-row">
+              <span class="sync-hint">Yönetici: Snyk API’sine istek atarak önbelleği güncelleyin (normal kullanıcılar yalnızca önbelleği görür).</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="syncOrgList(true)">Org’ları senkronize et</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="syncProjectList(true)">Projeleri senkronize et</button>
+            </div>
+          </div>
+          <div class="glass-card-footer">
+            <button type="button" class="btn btn-primary" onclick="scanProject(false)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              Zafiyetleri Tara
+            </button>
+            <button type="button" class="btn btn-outline admin-only hidden" onclick="scanProject(true)">
+              Snyk’ten yenile &amp; tara
+            </button>
+          </div>
+        </div>
+
+        <!-- Sonuçlar -->
+        <div class="hidden" id="step-results">
+
+          <!-- İstatistikler -->
+          <div class="stats-row" id="stats-grid"></div>
+
+          <!-- Eylem çubuğu -->
+          <div class="action-toolbar">
+            <div class="action-toolbar-left">
+              <button class="btn btn-ghost btn-sm" onclick="selectAll()">Tümünü Seç</button>
+              <button class="btn btn-ghost btn-sm" onclick="selectNone()">Seçimi Kaldır</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="refreshGithubSnykIssueLinks()" title="Issue gövdelerindeki Snyk ID ile eşleştirir">
+                Issue eşlemesini yenile
+              </button>
+              <span class="selection-count" id="selection-count"></span>
+            </div>
+            <div class="action-toolbar-right admin-only">
+              <button type="button" class="btn btn-outline btn-sm" onclick="createProjectSummaryIssue()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Özet Rapor
+              </button>
+              <button type="button" class="btn btn-green btn-sm" onclick="bulkCreateIssues(false)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+                Direkt Issue Aç
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="bulkCreateIssues(true)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                AI ile Issue Aç
+              </button>
+            </div>
+          </div>
+
+          <!-- Liste -->
+          <div id="vulnerability-list"></div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════════════════ TAB: KULLANICILAR -->
+      <div class="tab-content" id="tab-users">
+        <div class="page-header">
+          <h1 class="page-title">Kullanıcılar</h1>
+          <p class="page-subtitle">Yeni kullanıcı ekleyin (admin veya salt okunur).</p>
+        </div>
+        <div class="glass-card">
+          <div class="glass-card-header">
+            <h2>Yeni kullanıcı</h2>
+          </div>
+          <div class="glass-card-body">
+            <div class="scan-selectors-row">
+              <div class="field-group flex-1">
+                <label class="field-label" for="new-user-name">Kullanıcı adı</label>
+                <input type="text" id="new-user-name" class="field-input" placeholder="ornek.kullanici"/>
+              </div>
+              <div class="field-group flex-1">
+                <label class="field-label" for="new-user-pass">Şifre</label>
+                <input type="password" id="new-user-pass" class="field-input" placeholder="en az 8 karakter"/>
+              </div>
+              <div class="field-group flex-1">
+                <label class="field-label" for="new-user-role">Rol</label>
+                <select id="new-user-role" class="field-input field-select">
+                  <option value="user">Salt okunur (user)</option>
+                  <option value="admin">Yönetici (admin)</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="createUser()">Kullanıcı ekle</button>
+          </div>
+        </div>
+        <div class="glass-card" style="margin-top:20px;">
+          <div class="glass-card-header">
+            <h2>Kayıtlı kullanıcılar</h2>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadUsersList()">Yenile</button>
+          </div>
+          <div class="glass-card-body" style="overflow-x:auto;">
+            <table class="users-table" id="users-table">
+              <thead>
+                <tr><th>ID</th><th>Kullanıcı</th><th>Rol</th><th>Oluşturulma</th></tr>
+              </thead>
+              <tbody id="users-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════ TAB: EKİP -->
+      <div class="tab-content" id="tab-team">
+        <div class="page-header">
+          <h1 class="page-title">Ekip &amp; sahiplik kuralları</h1>
+          <p class="page-subtitle">Geliştiricileri ekleyin; dosya veya paket yolu desenlerine göre zafiyetler tarama sonrası otomatik eşleşir. İsterseniz tarama sonrası listeden manuel atayıp kaydedebilirsiniz.</p>
+        </div>
+        <div class="glass-card">
+          <div class="glass-card-header">
+            <h2>Geliştiriciler</h2>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadTeamPage()">Yenile</button>
+          </div>
+          <div class="glass-card-body">
+            <div class="scan-selectors-row">
+              <div class="field-group flex-1">
+                <label class="field-label" for="team-dev-name">Yeni geliştirici adı</label>
+                <input type="text" id="team-dev-name" class="field-input" placeholder="Örn. Ayşe Yılmaz"/>
+              </div>
+              <div class="field-group flex-1" style="align-self:flex-end;">
+                <button type="button" class="btn btn-primary" onclick="addTeamDeveloper()">Ekle</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto;margin-top:16px;">
+              <table class="users-table" id="team-dev-table">
+                <thead>
+                  <tr><th>ID</th><th>Ad</th><th></th></tr>
+                </thead>
+                <tbody id="team-dev-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="glass-card" style="margin-top:20px;">
+          <div class="glass-card-header">
+            <h2>Sahiplik kuralları</h2>
+          </div>
+          <div class="glass-card-body">
+            <ul class="rule-help-list">
+              <li>Birden fazla kural tutarsa <strong>en uzun metin</strong> kazanır (daha dar alan = öncelik).</li>
+              <li><strong>Tümü:</strong> dosya yolu, paket adı ve bağımlılık zincirinin ilk parçasına bakar.</li>
+              <li><strong>İle başlar:</strong> yalnızca dosya yolu için; klasör kökü verin (örn. <code>src/services/</code> veya <code>apps/web</code>).</li>
+            </ul>
+            <div class="team-rule-form">
+              <div class="field-group">
+                <label class="field-label" for="team-rule-pattern">Metin</label>
+                <input type="text" id="team-rule-pattern" class="field-input" placeholder="Örn. routes/api, lodash, @acme/core"/>
+              </div>
+              <div class="scan-selectors-row team-rule-form-row">
+                <div class="field-group flex-1">
+                  <label class="field-label" for="team-rule-scope">Nerede bakılsın?</label>
+                  <select id="team-rule-scope" class="field-input field-select" onchange="onTeamRuleScopeChange()">
+                    <option value="all">Dosya + paket (önerilen)</option>
+                    <option value="path">Yalnız dosya yolu</option>
+                    <option value="package">Yalnız paket / zincir</option>
+                  </select>
+                </div>
+                <div class="field-group flex-1">
+                  <label class="field-label" for="team-rule-style">Nasıl eşleşsin?</label>
+                  <select id="team-rule-style" class="field-input field-select">
+                    <option value="contains">Geçiyorsa (içerir)</option>
+                    <option value="prefix">Dosya yolu bununla başlıyorsa</option>
+                  </select>
+                </div>
+                <div class="field-group flex-1">
+                  <label class="field-label" for="team-rule-dev-select">Sorumlu</label>
+                  <select id="team-rule-dev-select" class="field-input field-select">
+                    <option value="">Önce geliştirici ekleyin...</option>
+                  </select>
+                </div>
+              </div>
+              <div class="team-rule-form-actions">
+                <button type="button" class="btn btn-primary" onclick="addPathRule()">Kuralı kaydet</button>
+              </div>
+            </div>
+            <div class="rule-preview-card">
+              <div class="rule-preview-title">Hızlı kontrol</div>
+              <p class="field-hint rule-preview-hint">Tarama sonucundan kopyaladığınız bir dosya yolu veya paket adını yapıştırın; hangi kuralın kazanacağını görün.</p>
+              <div class="scan-selectors-row">
+                <div class="field-group flex-1">
+                  <label class="field-label" for="team-preview-path">Dosya yolu</label>
+                  <input type="text" id="team-preview-path" class="field-input" placeholder="src/api/users.ts"/>
+                </div>
+                <div class="field-group flex-1">
+                  <label class="field-label" for="team-preview-pkg">Paket adı</label>
+                  <input type="text" id="team-preview-pkg" class="field-input" placeholder="lodash (isteğe bağlı)"/>
+                </div>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="previewPathRule()">Kime düşer?</button>
+              <p class="rule-preview-result" id="team-preview-result" aria-live="polite"></p>
+            </div>
+            <div style="overflow-x:auto;margin-top:20px;">
+              <table class="users-table" id="team-rules-table">
+                <thead>
+                  <tr>
+                    <th>Metin</th>
+                    <th>Alan</th>
+                    <th>Eşleşme</th>
+                    <th>Geliştirici</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="team-rules-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════ TAB: İSTATİSTİK -->
+      <div class="tab-content" id="tab-stats">
+        <div class="page-header">
+          <h1 class="page-title">Atama istatistikleri</h1>
+          <p class="page-subtitle">
+            <strong>Snyk → ekip:</strong> Uygulama veritabanındaki kayıtlı atamalar.
+            <strong>GitHub:</strong> Hedef repodaki issue’ların GitHub üzerinde kime <em>assign</em> edildiği (canlı API).
+            Organizasyon filtresi yalnızca veritabanı özetine uygulanır.
+          </p>
+        </div>
+        <div class="glass-card">
+          <div class="glass-card-header">
+            <h2>Snyk / veritabanı özeti</h2>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadStatsPage()">Yenile</button>
+          </div>
+          <div class="glass-card-body">
+            <p class="field-hint stats-scope-hint" id="stats-scope-label">—</p>
+            <p class="stats-summary-line">Kayıtlı atanan sorun sayısı: <strong id="stats-total-assigned">0</strong></p>
+            <div style="overflow-x:auto;margin-top:16px;">
+              <table class="users-table stats-table" id="stats-by-dev-table">
+                <thead>
+                  <tr>
+                    <th>Geliştirici</th>
+                    <th>Kritik</th>
+                    <th>Yüksek</th>
+                    <th>Orta</th>
+                    <th>Düşük</th>
+                    <th>Diğer</th>
+                    <th>Toplam</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-table-body"></tbody>
+              </table>
+            </div>
+            <div id="stats-by-project-section" class="hidden" style="margin-top:24px;">
+              <h3 class="stats-subheading">Proje bazında atama sayısı</h3>
+              <div style="overflow-x:auto;">
+                <table class="users-table stats-table" id="stats-by-project-table">
+                  <thead>
+                    <tr>
+                      <th>Organizasyon ID</th>
+                      <th>Proje ID</th>
+                      <th>Atanan kayıt</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stats-by-project-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-top:20px;" id="stats-github-section">
+          <div class="glass-card-header">
+            <h2>GitHub issue atamaları</h2>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadStatsPage()">Yenile</button>
+          </div>
+          <div class="glass-card-body">
+            <div class="stats-github-issues-banner" id="stats-github-issues-banner" aria-label="Repo issue sayıları">
+              <div class="stats-github-issues-pill">
+                <span class="stats-github-issues-label">Open</span>
+                <span class="stats-github-issues-num" id="stats-gh-summary-open">—</span>
+                <span class="stats-github-issues-paren" id="stats-gh-summary-open-paren"></span>
+              </div>
+              <div class="stats-github-issues-pill">
+                <span class="stats-github-issues-label">Closed</span>
+                <span class="stats-github-issues-num" id="stats-gh-summary-closed">—</span>
+                <span class="stats-github-issues-paren" id="stats-gh-summary-closed-paren"></span>
+              </div>
+            </div>
+            <p class="field-hint stats-github-banner-hint" id="stats-github-banner-hint">
+              PR sayılmaz; GitHub’daki Issues sekmesiyle aynı mantık (yalnız issue).
+            </p>
+            <div class="scan-selectors-row stats-gh-filters">
+              <div class="field-group flex-1">
+                <label class="field-label" for="stats-gh-state">Issue durumu</label>
+                <select id="stats-gh-state" class="field-input field-select" onchange="loadStatsPage()">
+                  <option value="open" selected>Açık (repo sayacıyla uyumlu)</option>
+                  <option value="closed">Kapalı</option>
+                  <option value="all">Açık + kapalı</option>
+                </select>
+              </div>
+              <div class="field-group flex-1">
+                <label class="field-label" for="stats-gh-labels">Etiket filtresi</label>
+                <select id="stats-gh-labels" class="field-input field-select" onchange="loadStatsPage()">
+                  <option value="">Tüm issue’lar</option>
+                  <option value="snyk">Yalnız snyk</option>
+                  <option value="security">Yalnız security</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-hint stats-scope-hint" id="stats-github-assignee-hint"></p>
+            <div style="overflow-x:auto;">
+              <table class="users-table stats-table" id="stats-github-assignees-table">
+                <thead>
+                  <tr>
+                    <th>GitHub kullanıcı</th>
+                    <th>Atama sayısı</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-github-assignees-body"></tbody>
+              </table>
+            </div>
+            <p class="field-hint" id="stats-github-assignee-extra" style="margin-top:12px;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════ TAB: GEÇMİŞ -->
+      <div class="tab-content" id="tab-history">
+        <div class="page-header">
+          <h1 class="page-title">Issue Geçmişi</h1>
+          <p class="page-subtitle">Oluşturulan issue’ları takip edin; Ayarlar’daki repo ile eşleşen kayıtlar için GitHub’dan açık/kapalı durumu çekilir.</p>
+        </div>
+        <div class="glass-card">
+          <div class="glass-card-header">
+            <h2>Oluşturulan Issue'lar</h2>
+            <div class="history-toolbar">
+              <label class="field-label" for="history-state-filter">Durum</label>
+              <select id="history-state-filter" class="field-input field-select" onchange="renderHistoryTab()">
+                <option value="all">Tümü</option>
+                <option value="open">Açık</option>
+                <option value="closed">Kapalı</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="refreshGithubIssueStatesThenHistory()">GitHub’dan güncelle</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="clearHistory()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Temizle
+            </button>
+          </div>
+          <div class="glass-card-body" id="history-list">
+            <div class="empty-state">
+              <div class="empty-icon">📭</div>
+              <p>Henüz issue oluşturulmadı.</p>
+              <button class="btn btn-ghost btn-sm" onclick="switchTab('scan')">Taramaya Git →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Toast -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Loading -->
+    <div class="loading-overlay hidden" id="loading">
+      <div class="loading-box">
+        <div class="loading-spinner"></div>
+        <p class="loading-text" id="loading-text">İşlem yapılıyor...</p>
+      </div>
+    </div>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
